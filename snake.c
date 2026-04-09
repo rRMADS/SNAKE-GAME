@@ -27,7 +27,7 @@ int caudaX[400], caudaY[400];
 int tamCauda, direcao, velocidade, nivel;
 char nomeJogador[30];
 time_t tempoInicio;
-int frutas;
+int frutas, tipoFruta;  //* tipoFruta: 1=vermelha(10pts) 2=azul(20pts) 3=colorida(100pts)
 HANDLE hCon;
 
 
@@ -59,6 +59,12 @@ void gerarFruta() {     //* GERA FRUTAS EM LUGARES ALEATORIOS, USANDO O LOOP DO 
         for (int i = 0; i < tamCauda; i++)
             if (caudaX[i] == frutaX && caudaY[i] == frutaY) ok = 0;
     } while (!ok);
+
+    //* DEFINE O TIPO DA FRUTA: 10% colorida, 30% azul, 60% vermelha
+    int sorte = rand() % 10;
+    if (sorte == 0)       tipoFruta = 3;  //! colorida - rara
+    else if (sorte <= 3)  tipoFruta = 2;  //! azul
+    else                  tipoFruta = 1;  //! vermelha
 }
 
 
@@ -121,8 +127,13 @@ void desenhar() {       //* VARRE TODAS A NOVESSENTAS POSIÇÕES E CLASSIFICA CO
                 printf("()");
             } else if (isFruit) {
 
-                //? DEFINE O CARACTER DA FRUTA E A COR
-                cor(0x0C);
+                //? DEFINE O CARACTER DA FRUTA E A COR CONFORME O TIPO
+                if (tipoFruta == 1)      cor(0x0C);              //! vermelha
+                else if (tipoFruta == 2) cor(0x09);              //! azul
+                else {                                           //! colorida - cicla entre cores
+                    int cores[] = {0x0C, 0x0E, 0x0A, 0x0B, 0x0D};
+                    cor(cores[(int)(time(NULL)) % 5]);
+                }
                 printf("\xe2\xa6\xbf ");
             } else {
 
@@ -251,11 +262,71 @@ void logica() {         //* DETERMINA O QUE ACONTECE DURANTE A PARTIDA - BATER =
         if (caudaX[i] == headX && caudaY[i] == headY)
             gameOver = 1;
     if (headX == frutaX && headY == frutaY) {
-        score += 10;
+        if (tipoFruta == 1)      score += 10;   //! vermelha  = 10 pts
+        else if (tipoFruta == 2) score += 20;   //! azul      = 20 pts
+        else                     score += 100;  //! colorida  = 100 pts
         frutas++;
         tamCauda++;
         gerarFruta();
         if (velocidade > 40) velocidade -= 2;
+    }
+}
+
+
+void telaMenu() {       //* PAINEL DE INICIO - PRIMEIRA TELA QUE APARECE AO ABRIR O JOGO
+    system("cls");
+    cor(C_TITULO);
+    printf("\n\n");
+    printf("         +=================================+\n");
+    printf("         |                                 |\n");
+    printf("         |      S N A K E  G A M E        |\n");
+    printf("         |                                 |\n");
+    printf("         +=================================+\n\n");
+    cor(C_BORDA);
+    printf("         ---------------------------------\n\n");
+    cor(C_TITULO);
+    printf("              Como jogar:\n\n");
+    cor(C_TEXTO);
+    printf("          Use WASD ou as setas para mover\n");
+    printf("          Coma as frutas para crescer\n");
+    printf("          Nao bata nas paredes ou em\n");
+    printf("          voce mesmo ou voce perde!\n\n");
+    cor(C_TITULO);
+    printf("              Controles:\n\n");
+    cor(C_TEXTO);
+    printf("          W / Seta cima    = mover cima\n");
+    printf("          S / Seta baixo   = mover baixo\n");
+    printf("          A / Seta esq.    = mover esquerda\n");
+    printf("          D / Seta dir.    = mover direita\n");
+    printf("          P                = pausar\n");
+    printf("          X                = sair\n\n");
+    cor(C_BORDA);
+    printf("         ---------------------------------\n\n");
+    cor(C_VERDE);  printf("              [ENTER]");
+    cor(C_TEXTO);  printf(" Iniciar o jogo\n\n");
+    cor(C_SCORE);  printf("              [X]");
+    cor(C_TEXTO);  printf("     Sair\n\n");
+    cor(C_BORDA);
+    printf("         ---------------------------------\n");
+    cor(C_DESTAQUE);
+    printf("\n         Recorde atual: ");
+    cor(C_SCORE);
+    printf("%d\n", recorde);
+    cor(C_TEXTO);
+    printf("\n         Pressione ENTER para comecar...\n");
+
+    while (1) {
+        if (_kbhit()) {
+            char t = _getch();
+            if (t == '\r' || t == '\n') break;
+            if (t == 'x' || t == 'X') {
+                system("cls");
+                cor(C_TEXTO);
+                printf("\n  Ate a proxima!\n\n");
+                exit(0);
+            }
+        }
+        Sleep(50);
     }
 }
 
@@ -367,6 +438,7 @@ int main() {        //* RESPONSAVEL POR ORGANIZAR TUDO O QUE ACONTECE NO JOGO, D
     hCon = GetStdHandle(STD_OUTPUT_HANDLE);
     SetConsoleOutputCP(65001);
     carregarRecorde();
+    telaMenu();
     telaInicio();
     telaDificuldade();
     // Esconder cursor
